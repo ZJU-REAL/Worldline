@@ -52,6 +52,13 @@ def check_fingerprint(root: Path):
 
 def check_repository(root: Path, *, cached=False):
     root = root.resolve()
+    from worldline.publication import check_public_sources
+
+    findings = check_public_sources(root)
+    if findings:
+        for finding in findings:
+            print(f"Publication check: {finding.path}:{finding.line}: {finding.rule}", file=sys.stderr)
+        return 1
     report_dir = root / "reports/platform-check"
     stamp = report_dir / "success.json"
     signature = check_fingerprint(root)

@@ -34,3 +34,8 @@ Run `python -m worldline.development check` for a logged platform test/Ruff chec
 repository hooks, run `git config core.hooksPath .githooks`. The push hook reuses only a recent
 successful check with matching source and environment. Commit hooks reject AI authors/committers
 and AI Co-authored-by trailers; use the configured human identity.
+
+The development check and push hook also check publication content. Keep deployment URLs, private
+workflow details and machine-specific paths in external configuration. Documentation may use
+reviewed public links, localhost and reserved `.example` domains. Diagnostics report only the file,
+line and rule so a rejected address is not repeated in logs.
