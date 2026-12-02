@@ -8,7 +8,7 @@ from typing import Any
 
 from worldline.adapters.harbor import load_task
 from worldline.run import write_json
-from worldline.storage import file_sha256
+from worldline.catalog import catalog_task_paths, catalog_task_metadata  # noqa: F401 - public compatibility imports
 
 
 def build_catalog(
@@ -88,40 +88,3 @@ def write_catalog(root: Path, output: Path, **filters) -> dict[str, Any]:
     catalog = build_catalog(root, **filters)
     write_json(output, catalog)
     return catalog
-
-
-def catalog_task_paths(catalog_path: Path) -> list[Path]:
-    data = json.loads(catalog_path.read_text(encoding="utf-8"))
-    if data.get("schema_version") != "worldline.catalog/0.1":
-        raise ValueError("unsupported catalog schema")
-    root = Path(data["root"]).resolve()
-    paths = []
-    for task in data["tasks"]:
-        path = (root / task["path"]).resolve()
-        if not path.is_relative_to(root):
-            raise ValueError("catalog task path escapes its root")
-        loaded = load_task(path)
-        if loaded.id != task["id"] or loaded.version != task["version"]:
-            raise ValueError(f"catalog identity changed: {task['id']}")
-        paths.append(path)
-    return paths
-
-
-def catalog_task_metadata(catalog_path: Path) -> dict[Path, dict]:
-    paths = catalog_task_paths(catalog_path)
-    data = json.loads(catalog_path.read_text(encoding="utf-8"))
-    revision = file_sha256(catalog_path)
-    metadata = {}
-    for path, entry in zip(paths, data["tasks"], strict=True):
-        loaded = load_task(path)
-        if entry.get("seed", loaded.seed) != loaded.seed:
-            raise ValueError("catalog seed differs from the underlying task")
-        split = entry.get("split", "unspecified")
-        if loaded.split != "unspecified" and split != loaded.split:
-            raise ValueError("catalog cannot override a task's declared split")
-        metadata[path] = {
-            "split": split,
-            "split_group": entry.get("split_group", loaded.id),
-            "catalog_sha256": revision,
-        }
-    return metadata

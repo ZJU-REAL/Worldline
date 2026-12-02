@@ -1,0 +1,63 @@
+schema_version = "worldline.data_factory/0.1"
+id = "rua-factory-v1"
+domain = "rua"
+sources = "sources.json"
+output_dir = "../../../datasets/rua-factory-v1"
+
+[[task]]
+id = "reach-train"
+source = "authored-reach-train"
+generator = "rua.reach"
+seeds = [7, 11]
+
+[task.initialization]
+mode = "seed-reset"
+description = "Deterministic two-link MuJoCo reset; this is an authored fixture, not demo replay."
+
+[task.evaluation]
+timeout_sec = 30
+max_actions = 80
+max_turns = 80
+reset_budget = 0
+
+[[task.variant]]
+id = "near"
+[task.variant.parameters]
+target = [0.4, 0.25]
+
+[[task.variant]]
+id = "far"
+[task.variant.parameters]
+target = [0.5, 0.2]
+
+[[task]]
+id = "reach-test"
+source = "authored-reach-test"
+generator = "rua.reach"
+seeds = [13]
+[task.parameters]
+target = [0.4, -0.25]
+[task.initialization]
+mode = "seed-reset"
+description = "A separate held-out target group, evaluated without entering the training dataset."
+[task.evaluation]
+timeout_sec = 30
+max_actions = 80
+max_turns = 80
+
+[[collector]]
+id = "reference"
+agent = "reference"
+max_workers = 2
+cpu_budget = 2
+
+[[collector]]
+id = "noop"
+agent = "noop"
+max_workers = 2
+cpu_budget = 2
+
+[quality]
+max_actions = 80
+max_turns = 80
+max_tool_error_fraction = 0.0

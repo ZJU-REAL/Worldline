@@ -191,6 +191,7 @@ def evaluate_native(
     media_files, media_bytes = media.inventory()
     metrics.update(
         run_duration_s=(time.time_ns() - record.started_at_ns) / 1e9,
+        n_turns=float(sum(message.get("role") == "assistant" for message in messages)),
         media_files=float(media_files),
         media_bytes=float(media_bytes),
     )

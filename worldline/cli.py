@@ -29,12 +29,17 @@ from worldline.tasks import load_native_task
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="worldline", description="Train, distill, and evaluate sandboxed agents")
+    parser = argparse.ArgumentParser(
+        prog="worldline", description="Generate tasks, evaluate agents and produce training data"
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     from worldline.evaluation_cli import add_commands
 
     add_commands(commands)
+    from worldline.data_factory.cli import add_commands as add_factory_commands
+
+    add_factory_commands(commands)
 
     inspect_parser = commands.add_parser("inspect", help="Inspect a native or Harbor-compatible task")
     inspect_parser.add_argument("task_dir", type=Path)
@@ -229,6 +234,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.command == "factory":
+        from worldline.data_factory.cli import dispatch
+
+        return dispatch(args, parser)
     if args.command in {"run", "harnesses", "suites"}:
         from worldline.evaluation_cli import dispatch
 

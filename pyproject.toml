@@ -1,7 +1,7 @@
 [project]
 name = "worldline-agent"
-version = "0.7.0"
-description = "Unified evaluation, distillation, and training for sandboxed agents"
+version = "0.8.0"
+description = "Source-bound task generation, evaluation and training data for stateful agents"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

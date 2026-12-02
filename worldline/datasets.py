@@ -10,7 +10,7 @@ import sqlite3
 import tempfile
 import zlib
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Literal, Mapping, Sequence
 
@@ -52,6 +52,7 @@ class Episode:
     split_group: str = ""
     seed: int = 0
     tools: tuple[Mapping[str, Any], ...] = ()
+    provenance: Mapping[str, Any] = field(default_factory=dict)
 
 
 def _load_object(path: Path) -> dict[str, Any]:
@@ -244,6 +245,24 @@ def _indexed_episodes(inputs, stats, seen, media_store, allow_unspecified_split)
             split_group=str(metadata.get("split_group") or result.get("task_id") or "unknown"),
             seed=metadata.get("seed", task.get("seed", 0)),
             tools=tuple(trajectory.get("tools") or []),
+            provenance={
+                **{
+                    key: metadata[key]
+                    for key in (
+                        "source",
+                        "initialization",
+                        "data_factory",
+                        "evaluation",
+                        "environment_version",
+                        "harness_version",
+                        "worldline_version",
+                    )
+                    if key in metadata
+                },
+                "agent": result.get("agent"),
+                "model": result.get("model"),
+                "model_source": metadata.get("model_source", (metadata.get("agent_config") or {}).get("model_source")),
+            },
         )
 
 
@@ -270,6 +289,7 @@ def _sft(episodes: Iterable[Episode], include_failures: bool) -> Iterator[dict[s
                 "seed": episode.seed,
                 "split": episode.split,
                 "split_group": episode.split_group,
+                "provenance": episode.provenance,
             },
         }
 
@@ -289,7 +309,7 @@ def _rl(episodes: Iterable[Episode]) -> Iterator[dict[str, Any]]:
             "tools": episode.tools,
             "metrics": episode.metrics,
             "usage": episode.usage,
-            "provenance": {"result": episode.result_path, "trajectory": episode.trajectory_path},
+            "provenance": {"result": episode.result_path, "trajectory": episode.trajectory_path, **episode.provenance},
         }
 
 
@@ -346,6 +366,8 @@ class PreferenceSpool:
                         "provenance": {
                             "chosen_result": positive["result_path"],
                             "rejected_result": negative["result_path"],
+                            "chosen": positive["provenance"],
+                            "rejected": negative["provenance"],
                         },
                     }
                 if count >= maximum:

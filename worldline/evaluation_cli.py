@@ -31,6 +31,7 @@ def add_commands(commands):
     selection = run.add_mutually_exclusive_group()
     selection.add_argument("--suite", choices=("rua-smoke", "cua-smoke"))
     selection.add_argument("--tasks", nargs="+", type=Path)
+    selection.add_argument("--catalog", type=Path, help="Evaluate the pinned native or Harbor tasks in a catalog")
     run.add_argument("--model-backend", choices=("auto", "endpoint", "vllm", "llama-cpp", "command"))
     run.add_argument("--base-url")
     run.add_argument("--served-model-name")
@@ -143,7 +144,8 @@ def dispatch(args, parser):
             model,
             harness=args.harness,
             suite=args.suite,
-            tasks=args.tasks or (),
+            tasks=_catalog_paths(args.catalog) if args.catalog else args.tasks or (),
+            task_metadata=_catalog_metadata(args.catalog) if args.catalog else None,
             runs_dir=args.runs_dir,
             batch_id=args.batch_id,
             resume=args.resume,
@@ -160,3 +162,18 @@ def dispatch(args, parser):
         parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["status"] in {"completed", "planned"} else 1
+
+
+def _catalog_paths(path):
+    from worldline.catalog import catalog_task_paths
+
+    tasks = catalog_task_paths(path)
+    if not tasks:
+        raise ValueError("catalog contains no tasks to evaluate")
+    return tasks
+
+
+def _catalog_metadata(path):
+    from worldline.catalog import catalog_task_metadata
+
+    return catalog_task_metadata(path)

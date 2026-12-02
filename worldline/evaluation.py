@@ -70,6 +70,7 @@ def run_evaluation(
     max_infra_retries=1,
     harbor_executable="harbor",
     harbor_args=(),
+    task_metadata=None,
 ):
     plugin = get_harness(harness)
     if model_config.protocol not in plugin.protocols:
@@ -86,6 +87,7 @@ def run_evaluation(
         if suite_metadata["vision"] and not model_config.vision:
             raise ValueError("this suite requires an image-capable model; pass --vision")
     tasks = [Path(p).resolve() for p in tasks]
+    task_metadata = {Path(path).resolve(): dict(value) for path, value in (task_metadata or {}).items()}
     snapshots = []
     for path in tasks:
         native = (path / "worldline.toml").is_file()
@@ -96,6 +98,11 @@ def run_evaluation(
             )
         definition = load_native_task(path) if native else None
         task = definition.task if definition else load_task(path)
+        selected = task_metadata.get(path, {})
+        if selected.get("seed", task.seed) != task.seed:
+            raise ValueError("task selection cannot change a task's seed")
+        if task.split != "unspecified" and selected.get("split", task.split) != task.split:
+            raise ValueError("task selection cannot change a task's declared split")
         if definition:
             env = get_environment_plugin(task.environment)
         snapshots.append(
@@ -104,7 +111,8 @@ def run_evaluation(
                 "id": task.id,
                 "version": task.version,
                 "environment": task.environment,
-                "split": task.split,
+                "split": selected.get("split", task.split),
+                "selection_metadata": selected,
                 "seed": task.seed,
                 "environment_version": env.version if definition else task.environment,
                 "budgets": {
@@ -254,7 +262,10 @@ def run_evaluation(
                         executable=harbor_executable,
                         extra_args=extra,
                         env=env,
-                        task_metadata={p: {"model_source": settings, "harness_version": plugin.version} for p in tasks},
+                        task_metadata={
+                            p: {**task_metadata.get(p, {}), "model_source": settings, "harness_version": plugin.version}
+                            for p in tasks
+                        },
                     )
             inputs = []
             for row in manifest["runs"]:

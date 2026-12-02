@@ -1,8 +1,11 @@
 # Worldline 平台文档
 
-Worldline 面向需要有状态环境的 Agent：任务和环境只接入一次，评测、rollout、数据蒸馏和模型训练共享版本与证据。RUA 是首个 Domain；通用契约不规定机器人动作、浏览器事件或任何训练算法。
+Worldline 面向需要有状态环境的 Agent：来源、任务生成、评测、rollout、数据蒸馏和独立训练交付共享版本与证据。RUA 是首个 Domain；通用契约不规定机器人动作、浏览器事件或任何训练算法。
 
 - [架构与模块分工](architecture.md)：依赖方向、插件接入与协作边界。
+- [RUA 数据工厂](data-factory.md)：来源清单、任务生成插件、多教师采集、质量、覆盖和原子数据发布。
+- [模型评测](model-evaluation.md)：模型来源、serving、独立 Harness 与任务 catalog。
+- [Codex 与多模型](codex.md)：真实 CLI、Chat/Responses、公开 MCP 与可信判分边界。
 - [0.5 工程补齐](iteration-05.md)：环境供应、协调、HTTP deadline、训练保真与验证边界。
 - [环境供应](provisioning.md)：RUA owned/borrowed 会话、OSWorld 与 Docker worker。
 - [多运行器协调](distributed.md)：主机资源、中央 lease、orphaned 与原结果汇集。

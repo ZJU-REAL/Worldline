@@ -1,0 +1,25 @@
+{
+  "schema_version": "worldline.sources/0.1",
+  "sources": [
+    {
+      "id": "authored-reach-train",
+      "kind": "authored",
+      "uri": "worldline://fixtures/planar-reach/train",
+      "revision": "authored-reach/1",
+      "split": "train",
+      "split_group": "factory-reach-train",
+      "scene_id": "authored-planar-reach-train",
+      "metadata": {"scope": "integration fixture, not an official benchmark or recorded demo"}
+    },
+    {
+      "id": "authored-reach-test",
+      "kind": "authored",
+      "uri": "worldline://fixtures/planar-reach/test",
+      "revision": "authored-reach/1",
+      "split": "test",
+      "split_group": "factory-reach-held-out",
+      "scene_id": "authored-planar-reach-held-out",
+      "metadata": {"scope": "held-out integration fixture; excluded from training exports"}
+    }
+  ]
+}

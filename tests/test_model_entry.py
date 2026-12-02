@@ -31,14 +31,14 @@ def run_evaluation(*args, **kwargs):
 
 
 @contextlib.contextmanager
-def model_endpoint(respond):
+def model_endpoint(respond, *, model_names=("fixture-model",)):
     calls = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b'{"data":[{"id":"fixture-model"}]}')
+            self.wfile.write(json.dumps({"data": [{"id": name} for name in model_names]}).encode())
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

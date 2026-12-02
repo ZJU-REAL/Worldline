@@ -1,10 +1,27 @@
 # Worldline
 
-Worldline 为需要有状态环境的 Agent 提供评测、教师 rollout、轨迹蒸馏和训练数据交付。RUA 是首个 Domain；CUA 已接入真实 BrowserGym 浏览器。环境、Agent Harness、可信验证器和外部训练器通过独立接口协作。
+Worldline 是有状态 Agent 的任务与数据生产框架：从版本化来源生成任务，运行教师与评测，保存可信轨迹，再发布蒸馏和训练数据。RUA 是首个 Domain；CUA 已接入真实 BrowserGym 浏览器。环境、Agent Harness、可信验证器和外部训练器通过独立接口协作。
 
 目前是研发框架，支持本地运行、主机多进程资源协调和可选中央任务 lease。正式机器人 benchmark、桌面 VM、GPU 与真实模型/训练作业的最终验收由部署者在对应资源执行。
 
-0.7 版将真实 Codex CLI 接入多种模型和原生环境。`worldline run` 支持已有模型 endpoint，或自动启动 vLLM/GGUF 服务；Harness 独立选择，评测自动输出报告并支持恢复。EFE 保持可选上游 submodule。接入见 [Codex 与多模型](docs/worldline/codex.md) 和 [模型评测](docs/worldline/model-evaluation.md)。
+0.8 版新增独立数据工厂，统一官方任务、官方 demo、网络 demo 和自建来源的登记、任务生成与数据采集。配方固定来源证据、任务变体、种子、有效预算和质量规则，完成后发布带来源 lineage 的 SFT / preference / RL 数据。模型与 Harness 独立选择，支持 Codex、多种模型 endpoint 和 vLLM/GGUF。EFE 保持可选上游适配，原生数据生产不要求初始化它。
+
+## 用 RUA 数据工厂造任务和数据
+
+```bash
+# 核心安装即可规划/生成，不启动模型或模拟器
+worldline factory plan examples/data-factory/rua/recipe.toml
+worldline factory build examples/data-factory/rua/recipe.toml
+# 安装 rua extra 后，运行真实 MuJoCo 正例和 noop 反例并导出数据
+worldline factory run examples/data-factory/rua/recipe.toml
+worldline factory status datasets/rua-factory-v1
+worldline factory run examples/data-factory/rua/recipe.toml --resume
+```
+
+示例生成 4 个训练实例与 1 个 held-out 实例，得到 4 条成功 SFT 与 8 条 RL 样本，测试轨迹不进入训练。
+替换配方的 collector 即可使用自有模型；生成器通过 `worldline.task_generators` 插件接入新来源。
+来源审核、静态构建、实际运行、基础设施错误和成功训练样本分别记录。
+该示例是集成验证，复杂官方/demo 来源需要对应环境和生成器接入。详见 [RUA 数据工厂](docs/worldline/data-factory.md)。
 
 ## 指定模型，运行评测
 
@@ -27,6 +44,8 @@ worldline/
   runtime/                              # 环境进程、交互 session、状态恢复、批次与资源
   agents/                               # 模型调用、工具 Harness
   models/, harnesses/, suites/           # 模型配置/服务、Harness 插件、打包集成任务
+  data_factory/                         # 来源、配方、生成器、采集与数据发布
+  catalog.py                            # 原生与外部任务的通用 catalog 读取
   domains/rua/, domains/cua/             # 领域实现与动作语义
   adapters/                             # EFE/Harbor、RUA socket、BrowserGym、ATIF
   learning/formats/                     # 公共消息校验、LLaMA-Factory、verl 格式
@@ -35,6 +54,7 @@ worldline/
   trace.py, results.py, report.py        # 轨迹、可信结果、成本和比较
   storage.py, media.py                   # 原子存储、图片去重与校验
 examples/rua/, examples/cua/             # 小型可运行任务
+examples/data-factory/                  # 可运行的来源清单与数据生产配方
 tests/                                 # 平台与集成回归测试
 docs/worldline/                         # 框架文档
 third_party/embodied-first-exam/         # 可选上游 submodule，保留其内部完整布局

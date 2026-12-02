@@ -1,5 +1,7 @@
 # RUA 接入与运行
 
+统一任务与数据生产见 [RUA 数据工厂](data-factory.md)：来源登记、原生生成器、多教师采集和训练数据发布不要求 EFE/Harbor。下文介绍已有环境和低层运行接口。
+
 本版提供真实 MuJoCo 原生环境、现有 RUA socket 会话适配、RUA/EFE Harbor 任务目录索引、模型工具 Agent、评测/蒸馏数据闭环和独立 SFT 训练入口。MuJoCo 两连杆 reach 是小型集成 fixture，用来验证平台；它不是 LIBERO 或其他正式 benchmark 的替代。
 
 ## 安装
