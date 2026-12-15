@@ -157,6 +157,8 @@ class MujocoReach:
             raise InvalidAction("joint_targets must contain two finite angles in [-pi, pi]")
         self.data.ctrl[:] = targets
         self.mujoco.mj_step(self.model, self.data, nstep=self.frame_skip)
+        # mj_step integrates qpos after computing site_xpos. Observe and score the same final pose.
+        self.mujoco.mj_fwdPosition(self.model, self.data)
         self.steps += 1
         self.total_steps += self.frame_skip
         return self.observe()

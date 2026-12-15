@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import os
 import signal
 import shutil
@@ -130,6 +131,17 @@ class MujocoRuntimeTest(unittest.TestCase):
             self.assertTrue(any(m.get("tool_calls") for m in row["messages"]))
             self.assertTrue(row["tools"])
             self.assertEqual(row["metadata"]["seed"], 7)
+
+            # The exported tip and the scored distance must describe the final joint angles.
+            last = next(m for m in reversed(row["messages"]) if m["role"] == "tool")
+            observation = json.loads(last["content"])
+            shoulder, elbow = observation["joint_positions"]
+            tip = (
+                0.4 * math.cos(shoulder) + 0.3 * math.cos(shoulder + elbow),
+                0.4 * math.sin(shoulder) + 0.3 * math.sin(shoulder + elbow),
+            )
+            self.assertAlmostEqual(math.dist(tip, observation["tip_position"]), 0)
+            self.assertAlmostEqual(result["metrics"]["distance_m"], math.dist(tip, observation["target_position"]))
 
     def test_agent_self_report_is_not_a_reward(self):
         class Spoof:
